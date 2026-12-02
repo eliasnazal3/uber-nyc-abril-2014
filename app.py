@@ -100,7 +100,7 @@ with st.sidebar:
                       help="Incluye las dos horas indicadas.")
     st.caption("Los filtros se aplican a los indicadores, los gráficos y los mapas.")
     st.divider()
-    st.caption("Visualización de la Información · Beta 2.1.0")
+    st.caption("Visualización de la Información · 3.0.0")
 
 if len(fechas) != 2:
     st.info("Completa el periodo seleccionando la fecha final.")
@@ -135,7 +135,7 @@ k3.metric("Promedio por fecha", entero(diario["Registros"].mean()), border=True,
 k4.metric(f"Máximo diario · {pico['Fecha']:%d/%m}", entero(pico["Registros"]), border=True, height=130,
           help="Si hay empate, se muestra la primera fecha del periodo con ese máximo.")
 
-seccion = st.radio("Sección", ["Actividad", "Mapas", "Datos y método"],
+seccion = st.radio("Sección", ["Actividad", "Análisis comparativo", "Mapas", "Datos y método"],
                    horizontal=True, key="seccion", label_visibility="collapsed")
 
 if seccion == "Actividad":
@@ -177,6 +177,96 @@ if seccion == "Actividad":
     st.write(f"La base {principal['Base']} reúne {entero(principal['Registros'])} registros "
              f"({porcentaje(principal['Porcentaje'])} de la selección). "
              f"El {pico['Fecha']:%d/%m} alcanza {entero(pico['Registros'])} recogidas registradas.")
+
+# Análisis comparativo del Certamen 2, adaptado a Plotly Express.
+elif seccion == "Análisis comparativo":
+    st.subheader("Perfiles horarios")
+    # Completar fechas y horas con cero registros antes de promediar.
+    conteos = seleccion.groupby(["Fecha", "Hora"]).size().unstack(fill_value=0)
+    conteos = conteos.reindex(index=calendario, columns=range(horas[0], horas[1] + 1), fill_value=0)
+    conteos.index.name = "Fecha"
+    conteos.columns.name = "Hora"
+    perfil = conteos.stack().reset_index(name="Registros")
+    perfil["Tipo de día"] = perfil["Fecha"].dt.dayofweek.map({
+        0: "Lunes a viernes", 1: "Lunes a viernes", 2: "Lunes a viernes", 3: "Lunes a viernes",
+        4: "Lunes a viernes", 5: "Sábado y domingo", 6: "Sábado y domingo"})
+    perfil = perfil.groupby(["Tipo de día", "Hora"])["Registros"].mean().reset_index()
+    fig = px.line(perfil, x="Hora", y="Registros", color="Tipo de día", markers=True,
+                  title="Perfil horario promedio por tipo de día",
+                  labels={"Hora": "Hora de recogida (h)", "Registros": "Recogidas por fecha (n)"},
+                  color_discrete_map={"Lunes a viernes": "#087970", "Sábado y domingo": "#9D4B45"})
+    fig.update_traces(hovertemplate="Hora: %{x}:00<br>Promedio: %{y:,.2f} recogidas por fecha<extra>%{fullData.name}</extra>")
+    fig.update_xaxes(dtick=2 if horas[1] - horas[0] > 15 else 1)
+    fig.update_yaxes(rangemode="tozero")
+    mostrar(fig, "perfil_horario", 350)
+    st.caption("Cada hora se promedia sobre las fechas del tipo de día seleccionado, incluso las que tienen cero registros. Con todo abril, destacan las 17 h de lunes a viernes y la madrugada del fin de semana.")
+
+    st.subheader("Comparación multidimensional")
+    # Una línea por base y fecha: no se envían cientos de miles de filas al gráfico.
+    resumen = seleccion.groupby(["Base", "Fecha"], observed=True).agg(
+        Registros=("Hora", "size"), Hora_media=("Hora", "mean"),
+        Lat_media=("Lat", "mean"), Lon_media=("Lon", "mean")).reset_index()
+    resumen["Día de abril"] = resumen["Fecha"].dt.day
+    resumen["Código de base"] = resumen["Base"].map(dict(zip(todas_bases, range(1, len(todas_bases) + 1)))).astype(int)
+    fig = px.parallel_coordinates(resumen,
+        dimensions=["Código de base", "Día de abril", "Hora_media", "Lat_media", "Lon_media", "Registros"],
+        color="Registros", color_continuous_scale="Viridis",
+        labels={"Código de base": "Base", "Hora_media": "Hora media (h)",
+                "Lat_media": "Latitud media (°)", "Lon_media": "Longitud media (°)", "Registros": "Recogidas (n)"},
+        title="Coordenadas paralelas por base y fecha")
+    fig.data[0].dimensions[0].update(tickvals=list(range(1, len(todas_bases) + 1)), ticktext=todas_bases,
+                                      range=[0.5, len(todas_bases) + 0.5])
+    mostrar(fig, "paralelas", 440)
+    st.caption("Cada línea representa una combinación de base y fecha con registros. El color continuo indica su cantidad de recogidas. Arrastra sobre los ejes para explorar rangos; las coordenadas son promedios, no ubicaciones de viajes individuales.")
+    with st.expander("Ver valores exactos de las coordenadas paralelas"):
+        st.dataframe(resumen[["Base", "Fecha", "Registros", "Hora_media", "Lat_media", "Lon_media"]], hide_index=True)
+
+    st.subheader("Perfil semanal por base y jerarquía de registros")
+    izquierda, derecha = st.columns(2)
+    with izquierda:
+        # Contar por fecha y base e incluir ceros del calendario filtrado.
+        radar = seleccion.groupby(["Fecha", "Base"], observed=True).size().unstack(fill_value=0)
+        radar = radar.reindex(index=calendario, columns=bases, fill_value=0)
+        radar.index.name = "Fecha"
+        radar.columns.name = "Base"
+        radar = radar.groupby(radar.index.dayofweek).mean()
+        radar.index = [DIAS[i] for i in radar.index]
+        radar.index.name = "Día"
+        radar = radar.stack().reset_index(name="Promedio")
+        fig = px.line_polar(radar, r="Promedio", theta="Día", color="Base", line_close=True, markers=True,
+                            category_orders={"Día": DIAS, "Base": todas_bases}, color_discrete_map=COLORES,
+                            labels={"Promedio": "Recogidas por fecha (n)"}, title="Radar del promedio diario por base")
+        fig.update_traces(hovertemplate="%{theta}<br>Promedio: %{r:,.2f} recogidas por fecha<extra>%{fullData.name}</extra>")
+        fig.update_layout(polar=dict(radialaxis=dict(rangemode="tozero")))
+        mostrar(fig, "radar_bases", 400)
+        st.caption("Se compara el promedio por fecha de cada base, no los totales de días con distinto número de apariciones. Los días no seleccionados no tienen observaciones; con menos de tres días distintos, el radar no forma un polígono interpretable.")
+    with derecha:
+        jerarquia = seleccion[["Base", "Fecha"]].copy()
+        jerarquia["Día"] = jerarquia["Fecha"].dt.dayofweek.map(dict(enumerate(DIAS)))
+        jerarquia["Tipo de día"] = jerarquia["Fecha"].dt.dayofweek.map({
+            0: "Lunes a viernes", 1: "Lunes a viernes", 2: "Lunes a viernes", 3: "Lunes a viernes",
+            4: "Lunes a viernes", 5: "Sábado y domingo", 6: "Sábado y domingo"})
+        jerarquia = jerarquia.groupby(["Base", "Tipo de día", "Día"], observed=True).size().reset_index(name="Registros")
+        jerarquia["Base"] = jerarquia["Base"].astype(str)
+        fig = px.treemap(jerarquia, path=["Base", "Tipo de día", "Día"], values="Registros",
+                         color="Base", color_discrete_map=COLORES, title="Recogidas por base y tipo de día")
+        fig.update_traces(hovertemplate="%{label}<br>Grupo superior: %{parent}<br>Recogidas: %{value:,.0f}<br>Proporción del grupo: %{percentParent:.1%}<extra></extra>")
+        mostrar(fig, "jerarquia", 400)
+        st.caption("El tamaño de cada rectángulo representa el número de registros. Haz clic para profundizar de base a tipo de día y día de la semana.")
+
+    st.subheader("Relación espacial entre las coordenadas")
+    # Muestreo reproducible únicamente para la visualización de dispersión.
+    muestra_rel = seleccion.sample(n=MAX_PUNTOS, random_state=SEMILLA) if total > MAX_PUNTOS else seleccion
+    fig = px.scatter(muestra_rel, x="Lon", y="Lat", color="Base", opacity=0.45,
+                     color_discrete_map=COLORES, category_orders={"Base": todas_bases},
+                     hover_name="Base", hover_data={"Date/Time": "|%d/%m/%Y %H:%M", "Lat": ":.4f", "Lon": ":.4f"},
+                     labels={"Lat": "Latitud (°)", "Lon": "Longitud (°)", "Date/Time": "Recogida"},
+                     title="Dispersión de latitud y longitud")
+    mostrar(fig, "relacion_coordenadas", 400)
+    correlacion = seleccion["Lat"].corr(seleccion["Lon"]) if total > 1 else float("nan")
+    st.write(f"Correlación de Pearson de la selección completa: {correlacion:.4f}." if pd.notna(correlacion) else "Correlación no definida para esta selección.")
+    st.caption(f"Se dibujan {entero(len(muestra_rel))} de {entero(total)} registros filtrados. La correlación lineal no resume por sí sola la concentración espacial.")
+
 
 elif seccion == "Mapas":
     vista, cartografia = st.columns(2)

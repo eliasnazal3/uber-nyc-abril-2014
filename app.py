@@ -75,6 +75,9 @@ def mostrar(figura, clave, alto):
         paper_bgcolor="white", margin=dict(l=24, r=24, t=54, b=45),
         hoverlabel=dict(font_size=13),
     )
+    if clave == "paralelas":
+        figura.update_layout(margin=dict(l=100, r=85, t=115, b=60),
+                             title=dict(x=0.02, y=0.98, xanchor="left", yanchor="top"))
     st.plotly_chart(figura, key=clave, theme=None, use_container_width=True,
                     config={"displaylogo": False, "responsive": True})
 
@@ -216,7 +219,7 @@ elif seccion == "Análisis comparativo":
         title="Coordenadas paralelas por base y fecha")
     fig.data[0].dimensions[0].update(tickvals=list(range(1, len(todas_bases) + 1)), ticktext=todas_bases,
                                       range=[0.5, len(todas_bases) + 0.5])
-    mostrar(fig, "paralelas", 440)
+    mostrar(fig, "paralelas", 500)
     st.caption("Cada línea representa una combinación de base y fecha con registros. El color continuo indica su cantidad de recogidas. Arrastra sobre los ejes para explorar rangos; las coordenadas son promedios, no ubicaciones de viajes individuales.")
     with st.expander("Ver valores exactos de las coordenadas paralelas"):
         st.dataframe(resumen[["Base", "Fecha", "Registros", "Hora_media", "Lat_media", "Lon_media"]], hide_index=True)
@@ -237,7 +240,8 @@ elif seccion == "Análisis comparativo":
                             category_orders={"Día": DIAS, "Base": todas_bases}, color_discrete_map=COLORES,
                             labels={"Promedio": "Recogidas por fecha (n)"}, title="Radar del promedio diario por base")
         fig.update_traces(hovertemplate="%{theta}<br>Promedio: %{r:,.2f} recogidas por fecha<extra>%{fullData.name}</extra>")
-        fig.update_layout(polar=dict(radialaxis=dict(rangemode="tozero")))
+        fig.update_layout(polar=dict(radialaxis=dict(rangemode="tozero", angle=45,
+                                                    tickangle=0, nticks=5, tickformat=",.0f")))
         mostrar(fig, "radar_bases", 400)
         st.caption("Se compara el promedio por fecha de cada base, no los totales de días con distinto número de apariciones. Los días no seleccionados no tienen observaciones; con menos de tres días distintos, el radar no forma un polígono interpretable.")
     with derecha:

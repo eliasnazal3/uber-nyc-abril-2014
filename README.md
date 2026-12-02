@@ -1,5 +1,5 @@
 # Recogidas de Uber en Nueva York
-Dashboard del Hito 2 de Visualización de la Información. Código preparado para la versión 3.0.0, abril de 2014.
+Dashboard del Hito 2 de Visualización de la Información. Versión final 3.0.0, abril de 2014.
 
 **Pregunta.** ¿Dónde y a qué horas se concentran las recogidas registradas de cada base en abril de 2014?
 
@@ -8,7 +8,7 @@ Pensado para analistas de movilidad que quieren comparar la actividad registrada
 **Integrantes.** Joaquín Domke, Renato Friz y Elías Nazal.  
 **App pública.** [Abrir el dashboard de Uber en Streamlit](https://eliasnazal3-uber-nyc-abril-2014-app-q0klbv.streamlit.app/)
 
-![Vista inicial real de la beta con los datos de abril](docs/dashboard.png)
+![Vista inicial del dashboard 3.0.0 con los datos de abril](docs/dashboard.png)
 
 ## Uso
 
@@ -52,9 +52,9 @@ Abre la dirección local que indica la terminal. Las librerías probadas están 
 ## Versión y continuidad
 
 - Hito 1, etiqueta `v2.1.0-beta`. Tres filtros globales, cuatro indicadores y cinco vistas gráficas hechas con Plotly Express.
-- Hito 2, código 3.0.0: se incorporaron los tres gráficos señalados como faltantes (paralelas, perfil horario y radar), el treemap obligatorio y la dispersión de coordenadas. La etiqueta de lanzamiento y la comprobación en el navegador quedan pendientes.
+- Hito 2, código 3.0.0: se incorporaron los tres gráficos señalados como faltantes (paralelas, perfil horario y radar), el treemap obligatorio y la dispersión de coordenadas. La visualización de los gráficos nuevos y los ajustes de legibilidad se comprobó en el navegador. Las versiones del proyecto se pueden consultar en [Releases](https://github.com/eliasnazal3/uber-nyc-abril-2014/releases).
 - [Plan propuesto hacia el Hito 2](docs/plan_hito2.md). Fecha de la entrega final según la pauta del examen: 3 de diciembre.
-- La captura del README procede de la ejecución local de la beta con los filtros iniciales; debe sustituirse por una captura real de la versión final cuando se verifique en el navegador.
+- La captura del README corresponde a la aplicación publicada, versión 3.0.0, con todas las bases, todo abril y el intervalo horario completo.
 
 ## Procedencia
 

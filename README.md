@@ -1,5 +1,5 @@
 # Recogidas de Uber en Nueva York
-Dashboard del Hito 1 de Visualización de la Información. Beta 2.1.0, abril de 2014.
+Dashboard del Hito 2 de Visualización de la Información. Código preparado para la versión 3.0.0, abril de 2014.
 
 **Pregunta.** ¿Dónde y a qué horas se concentran las recogidas registradas de cada base en abril de 2014?
 
@@ -14,8 +14,9 @@ Pensado para analistas de movilidad que quieren comparar la actividad registrada
 
 1. Elige las bases, el periodo de abril y el intervalo horario. Los tres filtros actúan juntos en los indicadores, los gráficos y la tabla.
 2. En **Actividad**, mira la línea diaria, las barras por base y el promedio por día de la semana y hora. Pasa el cursor por un gráfico para ver el valor de la selección.
-3. En **Mapas**, alterna entre los puntos por base y la densidad y prueba el zoom. El fondo inicial incluye los límites de los distritos y las vías principales. El fondo detallado en línea necesita conexión al proveedor de cartografía. Para dibujar ambos mapas, el navegador necesita WebGL.
-4. En **Datos y método**, consulta las validaciones del archivo completo y despliega la tabla paginada de las filas filtradas. Una selección sin filas muestra un aviso.
+3. En **Análisis comparativo**, consulta el perfil horario promedio por tipo de día, las coordenadas paralelas por base y fecha, el radar semanal por base, el treemap de base → tipo de día → día de la semana y la dispersión de coordenadas. Todos responden a los filtros globales.
+4. En **Mapas**, alterna entre los puntos por base y la densidad y prueba el zoom. El fondo inicial incluye los límites de los distritos y las vías principales. El fondo detallado en línea necesita conexión al proveedor de cartografía. Para dibujar ambos mapas, el navegador necesita WebGL.
+5. En **Datos y método**, consulta las validaciones del archivo completo y despliega la tabla paginada de las filas filtradas. Una selección sin filas muestra un aviso.
 
 ## Datos y cálculos
 
@@ -35,7 +36,7 @@ Cada fila cuenta como una recogida registrada. Dos filas idénticas pueden descr
 
 El promedio diario incluye las fechas de la selección con cero registros. El perfil horario promedia cada combinación de día de semana y hora sobre las fechas de ese día presentes en el calendario elegido. El delta del primer indicador es el recuento filtrado menos las 564.516 filas válidas de abril. El porcentaje de cada base usa como denominador todos los registros de la selección.
 
-Los indicadores y los tres gráficos de actividad usan todas las filas filtradas. Para los dos mapas se dibujan todas si hay hasta 10.000. Por encima de ese umbral, se eligen 10.000 con `random_state=42` después del filtrado. Ambas vistas usan la misma selección. La zona de referencia del análisis anterior comprende 40,71° a 40,80° de latitud y −74,01° a −73,95° de longitud. La intensidad suavizada de la densidad depende del radio y del zoom. No permite calcular demanda total ni un número de viajes por barrio.
+Los indicadores, los tres gráficos de actividad y los agregados de análisis comparativo usan todas las filas filtradas. El perfil horario y el radar incluyen los ceros de las fechas seleccionadas. Las coordenadas paralelas representan una fila por base y fecha con registros; el color continuo indica el conteo y los ejes se pueden seleccionar de forma interactiva. Plotly no ofrece hover convencional en coordenadas paralelas: se incluye una tabla desplegable con los valores exactos. La dispersión usa hasta 10.000 filas con semilla 42; la correlación de Pearson usa la selección completa. Para los dos mapas se dibujan todas si hay hasta 10.000. Por encima de ese umbral, se eligen 10.000 con `random_state=42` después del filtrado. Ambas vistas usan la misma selección. La zona de referencia del análisis anterior comprende 40,71° a 40,80° de latitud y −74,01° a −73,95° de longitud. La intensidad suavizada de la densidad depende del radio y del zoom. No permite calcular demanda total ni un número de viajes por barrio.
 
 ## Ejecutar en el equipo
 
@@ -51,8 +52,9 @@ Abre la dirección local que indica la terminal. Las librerías probadas están 
 ## Versión y continuidad
 
 - Hito 1, etiqueta `v2.1.0-beta`. Tres filtros globales, cuatro indicadores y cinco vistas gráficas hechas con Plotly Express.
+- Hito 2, código 3.0.0: se incorporaron los tres gráficos señalados como faltantes (paralelas, perfil horario y radar), el treemap obligatorio y la dispersión de coordenadas. La etiqueta de lanzamiento y la comprobación en el navegador quedan pendientes.
 - [Plan propuesto hacia el Hito 2](docs/plan_hito2.md). Fecha de la entrega final según la pauta del examen: 3 de diciembre.
-- La captura del README procede de la ejecución local de esta beta con los filtros iniciales.
+- La captura del README procede de la ejecución local de la beta con los filtros iniciales; debe sustituirse por una captura real de la versión final cuando se verifique en el navegador.
 
 ## Procedencia
 
